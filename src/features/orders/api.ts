@@ -84,6 +84,15 @@ export interface OrderDetail extends OrderListItem {
   discount_amount: number;
 }
 
+/** Qaynoq nuqta: [latitude, longitude, total_price] */
+export type HeatPoint = [number, number, number];
+
+export interface HeatmapResponse {
+  days: number;
+  count: number;
+  points: HeatPoint[];
+}
+
 export interface OrderMeta {
   statuses: { value: string; label: string }[];
   delivery_types: { value: string; label: string }[];
@@ -99,6 +108,9 @@ export const ordersApi = {
   get: async (uuid: string): Promise<OrderDetail> => (await apiClient.get(`${ENDPOINTS.ADMIN.ORDERS}${uuid}/`)).data,
 
   meta: async (): Promise<OrderMeta> => (await apiClient.get(`${ENDPOINTS.ADMIN.ORDERS}meta/`)).data,
+
+  heatmap: async (params: { days: number; status?: string }): Promise<HeatmapResponse> =>
+    (await apiClient.get(`${ENDPOINTS.ADMIN.ORDERS}heatmap/`, { params })).data,
 
   changeStatus: async (uuid: string, body: { status: string; note?: string; force?: boolean }): Promise<OrderDetail> =>
     (await apiClient.post(`${ENDPOINTS.ADMIN.ORDERS}${uuid}/change-status/`, body)).data,

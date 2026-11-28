@@ -13,6 +13,7 @@ const PlatformStatsPage = lazy(() => import('./features/dashboard/pages/Platform
 const OrdersPage = lazy(() => import('./features/orders/pages/OrdersPage'));
 const VerificationQueuePage = lazy(() => import('./features/verification/pages/VerificationQueuePage'));
 const OrderDetailPage = lazy(() => import('./features/orders/pages/OrderDetailPage'));
+const OrdersHeatmapPage = lazy(() => import('./features/orders/pages/OrdersHeatmapPage'));
 const CouriersPage = lazy(() => import('./features/couriers/pages/CouriersPage'));
 const CourierDetailPage = lazy(() => import('./features/couriers/pages/CourierDetailPage'));
 const CouriersMapPage = lazy(() => import('./features/couriers/pages/CouriersMapPage'));
@@ -51,6 +52,7 @@ const App: React.FC = () => (
             <Route index element={<DashboardPage />} />
             <Route path="stats" element={<PlatformStatsPage />} />
             <Route path="orders" element={<OrdersPage />} />
+            <Route path="orders/heatmap" element={<OrdersHeatmapPage />} />
             <Route path="orders/:uuid" element={<OrderDetailPage />} />
             <Route path="verifications" element={<VerificationQueuePage />} />
             <Route path="couriers" element={<CouriersPage />} />

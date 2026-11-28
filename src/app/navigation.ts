@@ -1,5 +1,5 @@
 import {
-  BadgeDollarSign, Bike, BookOpen, Banknote, Bot, Map, ChefHat, CreditCard, FileBarChart, History, Image,
+  BadgeDollarSign, Bike, BookOpen, Banknote, Bot, Map, ChefHat, CreditCard, FileBarChart, Flame, History, Image,
   Images, LandPlot, LayoutDashboard, MapPin, Megaphone, MessageSquareText,
   Layers, Package, Percent, PhoneCall, Radio, ShieldCheck, ShoppingBag, Store, TrendingUp, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
@@ -33,6 +33,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Operatsiyalar',
     items: [
       { to: '/orders', label: 'Buyurtmalar', icon: ShoppingBag, stage: STAGE.BASE },
+      { to: '/orders/heatmap', label: 'Qaynoq nuqtalar', icon: Flame, stage: STAGE.BASE },
       { to: '/verifications', label: 'Tasdiqlash navbati', icon: PhoneCall, stage: STAGE.BASE },
       { to: '/couriers', label: 'Kuryerlar', icon: Bike, stage: STAGE.BASE },
       { to: '/couriers/map', label: 'Kuryerlar xaritasi', icon: Map, stage: STAGE.BASE },

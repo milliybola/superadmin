@@ -8,6 +8,7 @@ export const orderKeys = {
   list: (query: ListQuery) => ['orders', 'list', query] as const,
   detail: (uuid: string) => ['orders', 'detail', uuid] as const,
   meta: ['orders', 'meta'] as const,
+  heatmap: (params: { days: number; status?: string }) => ['orders', 'heatmap', params] as const,
 };
 
 /** Buyurtmalar ro'yxati; admin ekranni ochiq qoldirsa ham yangilanib turadi */
@@ -24,6 +25,15 @@ export const useOrder = (uuid: string) =>
 
 export const useOrdersMeta = () =>
   useQuery({ queryKey: orderKeys.meta, queryFn: ordersApi.meta, staleTime: Infinity });
+
+/** Qaynoq nuqtalar xaritasi uchun buyurtma koordinatalari */
+export const useOrdersHeatmap = (params: { days: number; status?: string }) =>
+  useQuery({
+    queryKey: orderKeys.heatmap(params),
+    queryFn: () => ordersApi.heatmap(params),
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
 
 export function useOrderActions(uuid: string) {
   const qc = useQueryClient();
