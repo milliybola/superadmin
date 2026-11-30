@@ -98,13 +98,14 @@ export default function OrdersHeatmapPage() {
     };
   }, [top]);
 
+  // Markaz — eng qaynoq katak: nuqtalar o'rtachasi olinsa, uzoq sinov
+  // buyurtmalari markazni bo'sh dashtga surib yuboradi va xarita "bo'sh" ko'rinadi
   const center: [number, number] = useMemo(() => {
     const sel = cells.find((c) => c.key === selected);
     if (sel) return [sel.lat, sel.lon];
-    const pts = data?.points ?? [];
-    if (!pts.length) return GALLAOROL;
-    return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
-  }, [cells, selected, data]);
+    if (cells[0]) return [cells[0].lat, cells[0].lon];
+    return GALLAOROL;
+  }, [cells, selected]);
 
   const totalSum = useMemo(() => (data?.points ?? []).reduce((s, p) => s + p[2], 0), [data]);
 
