@@ -74,6 +74,7 @@ export const ENDPOINTS = {
     SMS_OUTBOX: 'superadmin/sms/outbox/',
     VERIFICATIONS: 'superadmin/verifications/',
     VERIFICATION_SETTINGS: 'superadmin/verification-settings/',
+    ASSISTANT_SETTINGS: 'superadmin/assistant-settings/',
     CUSTOMERS: 'superadmin/customers/',
   },
 };

@@ -15,6 +15,7 @@ import { NAV_GROUPS } from '@/app/navigation';
 import { PLATFORM_STAGE_KEY, STAGE, STAGE_OPTIONS, platformStageApi, useStage, type Stage } from '@/app/stage';
 import { CourierTariffCard } from '../components/CourierTariffCard';
 import { DiscountLimitCard } from '../components/DiscountLimitCard';
+import { AssistantCard } from '../components/AssistantCard';
 
 /**
  * Har bosqich nimani QO'SHADI (oldingi bosqichlar ustiga) — docs/bosqichlar/matritsa.md bilan bir xil.
@@ -152,6 +153,7 @@ export default function StagesPage() {
       {stage >= STAGE.POS && <DiscountLimitCard />}
       {/* Global kuryer tarifi — 3-bosqichni yoqishdan OLDIN sozlanadi, shuning uchun har doim ko'rinadi */}
       <CourierTariffCard />
+      <AssistantCard />
 
       <ConfirmDialog
         open={target !== null}
