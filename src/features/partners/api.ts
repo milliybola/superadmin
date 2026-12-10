@@ -17,10 +17,16 @@ export interface Commission {
   fixed_amount: number | null;
 }
 
+export type ShopKind = 'GROCERY' | 'MARKET';
+
 export interface PartnerListItem {
   uuid: string;
   name: string;
   partner_type: 'RESTAURANT' | 'SHOP';
+  /** Do'kon yo'nalishi: oziq-ovqat yoki MilliyMarket (restoranda doim GROCERY) */
+  shop_kind: ShopKind;
+  /** MilliyMarket: necha kunda yetkazadi (0 — bugun, 1 — ertaga). null — daqiqada */
+  delivery_days: number | null;
   phone: string;
   /** Mijozlar uchun bog'lanish telefoni (login raqamidan mustaqil; bo'sh — mijozga ko'rsatilmaydi) */
   contact_phone?: string;

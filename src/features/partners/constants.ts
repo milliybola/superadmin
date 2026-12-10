@@ -7,6 +7,18 @@ export const PARTNER_TYPE_LABELS: Record<string, string> = {
   MARKET: 'Bozor',
 };
 
+/** Do'kon yo'nalishi (faqat SHOP uchun) */
+export const SHOP_KIND_LABELS: Record<string, string> = {
+  GROCERY: "Oziq-ovqat do'koni",
+  MARKET: 'MilliyMarket',
+};
+
+/** Hamkor turi + do'kon yo'nalishi bitta yozuvda: «Restoran», «Do'kon · MilliyMarket» */
+export function partnerKindLabel(p: { partner_type: string; shop_kind?: string }): string {
+  const base = PARTNER_TYPE_LABELS[p.partner_type] ?? p.partner_type;
+  return p.partner_type === 'SHOP' && p.shop_kind ? `${base} · ${SHOP_KIND_LABELS[p.shop_kind] ?? p.shop_kind}` : base;
+}
+
 export const WEEKDAY_LABELS: { key: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun'; label: string }[] = [
   { key: 'mon', label: 'Dush' },
   { key: 'tue', label: 'Sesh' },

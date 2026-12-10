@@ -19,18 +19,26 @@ import { ImageInput } from '@/shared/components/ImageInput';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { Pill } from '@/shared/components/Pill';
 import { useListParams } from '@/shared/hooks/useListParams';
-import { PARTNER_TYPE_LABELS } from '@/features/partners/constants';
 import { categoryHooks, type Category } from '../api';
+
+// «Kim uchun» — hamkor turi va do'kon yo'nalishi bitta tanlovda (API'ga partner_type + shop_kind bo'lib ketadi)
+type Audience = 'RESTAURANT' | 'GROCERY' | 'MARKET';
+const AUDIENCES: Record<Audience, string> = { RESTAURANT: 'Restoranlar', GROCERY: "Oziq-ovqat do'konlari", MARKET: 'MilliyMarket' };
+const toApi = (a: Audience) => (a === 'RESTAURANT'
+  ? { partner_type: 'RESTAURANT', shop_kind: 'GROCERY' }
+  : { partner_type: 'SHOP', shop_kind: a });
+const audienceOf = (c: Pick<Category, 'partner_type' | 'shop_kind'>): Audience =>
+  (c.partner_type === 'SHOP' ? (c.shop_kind === 'MARKET' ? 'MARKET' : 'GROCERY') : 'RESTAURANT');
 
 const schema = z.object({
   name: z.string().trim().min(2, 'Nomini kiriting').max(120),
-  partner_type: z.enum(['RESTAURANT', 'SHOP']),
+  audience: z.enum(['RESTAURANT', 'GROCERY', 'MARKET']),
   category_type: z.enum(['main', 'extra']),
   description: z.string().max(1000),
   is_active: z.boolean(),
 });
 type Values = z.infer<typeof schema>;
-const EMPTY: Values = { name: '', partner_type: 'RESTAURANT', category_type: 'main', description: '', is_active: true };
+const EMPTY: Values = { name: '', audience: 'RESTAURANT', category_type: 'main', description: '', is_active: true };
 
 const CATEGORY_TYPES: Record<string, string> = { main: 'Asosiy', extra: "Qo'shimcha (add-on)" };
 
@@ -39,10 +47,11 @@ function CategoryDialog({ category, onClose }: { category?: Category; onClose: (
   const [logo, setLogo] = useState<File | null>(null);
   const { register, handleSubmit, control, setError, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(schema),
-    values: category ? { name: category.name, partner_type: category.partner_type, category_type: category.category_type, description: category.description ?? '', is_active: category.is_active } : EMPTY,
+    values: category ? { name: category.name, audience: audienceOf(category), category_type: category.category_type, description: category.description ?? '', is_active: category.is_active } : EMPTY,
   });
 
-  const submit = handleSubmit(async (v) => {
+  const submit = handleSubmit(async ({ audience, ...rest }) => {
+    const v = { ...rest, ...toApi(audience) };
     let body: unknown = v;
     if (logo) {
       const fd = new FormData();
@@ -55,7 +64,7 @@ function CategoryDialog({ category, onClose }: { category?: Category; onClose: (
       else await create.mutateAsync(body);
       onClose();
     } catch (e) {
-      applyServerErrors(e, setError, Object.keys(EMPTY));
+      applyServerErrors(e, setError, ['name', 'category_type', 'description', 'is_active']);
     }
   });
 
@@ -65,10 +74,10 @@ function CategoryDialog({ category, onClose }: { category?: Category; onClose: (
       <Field label="Nomi" required error={errors.name?.message}><Input {...register('name')} /></Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Qaysi hamkorlar uchun">
-          <Controller control={control} name="partner_type" render={({ field }) => (
+          <Controller control={control} name="audience" render={({ field }) => (
             <Select value={field.value} onValueChange={field.onChange}>
               <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{Object.entries({ RESTAURANT: 'Restoranlar', SHOP: "Do'konlar" }).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
+              <SelectContent>{Object.entries(AUDIENCES).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
             </Select>
           )} />
         </Field>
@@ -91,7 +100,7 @@ function CategoryDialog({ category, onClose }: { category?: Category; onClose: (
 }
 
 export default function CategoriesPage() {
-  const { params, query, setFilter, setPage, setPageSize, setOrdering, reset, hasFilters } = useListParams({ ordering: 'name' });
+  const { params, query, setFilter, setPage, setPageSize, setOrdering, update: setParams, reset, hasFilters } = useListParams({ ordering: 'name' });
   const { data, isLoading, isFetching, error, refetch } = categoryHooks.useList(query);
   const { update, remove } = categoryHooks.useMutations();
   const [edit, setEdit] = useState<Category | 'new' | null>(null);
@@ -108,7 +117,7 @@ export default function CategoriesPage() {
         <span className="font-medium">{c.name}</span>
       </div>) },
     { key: 'type', header: 'Turi', hideBelow: 'md', cell: (c) => (
-      <div className="text-sm">{PARTNER_TYPE_LABELS[c.partner_type]} · <span className="text-muted-foreground">{CATEGORY_TYPES[c.category_type] ?? c.category_type}</span></div>) },
+      <div className="text-sm">{AUDIENCES[audienceOf(c)]} · <span className="text-muted-foreground">{CATEGORY_TYPES[c.category_type] ?? c.category_type}</span></div>) },
     { key: 'count', header: 'Hamkorlar', sortKey: 'partners_count', align: 'right', cell: (c) => <span className="tabular-nums">{c.partners_count}</span> },
     { key: 'active', header: 'Holat', cell: (c) => (
       <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
@@ -127,8 +136,9 @@ export default function CategoriesPage() {
       <PageHeader title="Kategoriyalar" description="Hamkorlar ulanadigan bazaviy kategoriyalar"
         actions={<Button onClick={() => setEdit('new')}><Plus className="mr-2 size-4" />Yangi kategoriya</Button>} />
       <div className="mb-4">
-        <ChipTabs value={f.partner_type ?? ''} onChange={(v) => setFilter('partner_type', v)}
-          items={[{ value: '', label: 'Hammasi' }, { value: 'RESTAURANT', label: 'Restoranlar' }, { value: 'SHOP', label: "Do'konlar" }]} />
+        <ChipTabs value={f.partner_type ? audienceOf({ partner_type: f.partner_type as Category['partner_type'], shop_kind: f.shop_kind as Category['shop_kind'] }) : ''}
+          onChange={(v) => setParams(v ? toApi(v as Audience) : { partner_type: null, shop_kind: null })}
+          items={[{ value: '', label: 'Hammasi' }, ...Object.entries(AUDIENCES).map(([value, label]) => ({ value, label }))]} />
       </div>
       <FilterBar active={hasFilters} onReset={reset}>
         <SearchInput value={f.search ?? ''} onChange={(v) => setFilter('search', v)} placeholder="Nomi bo'yicha..." className="w-[260px]" />

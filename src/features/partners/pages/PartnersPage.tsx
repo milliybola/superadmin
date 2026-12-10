@@ -10,7 +10,7 @@ import { Pill } from '@/shared/components/Pill';
 import { useListParams } from '@/shared/hooks/useListParams';
 import { formatDate, formatMoney, formatNumber } from '@/shared/lib/format';
 import { cuisineHooks, partnerHooks, type PartnerListItem } from '../api';
-import { PARTNER_TYPE_LABELS } from '../constants';
+import { SHOP_KIND_LABELS, partnerKindLabel } from '../constants';
 import { PartnerFormDialog } from '../components/PartnerFormDialog';
 
 export function PartnerStatePills({ p }: { p: Pick<PartnerListItem, 'is_active' | 'is_open' | 'is_blocked'> }) {
@@ -49,7 +49,7 @@ export default function PartnersPage() {
       key: 'type', header: 'Turi', hideBelow: 'md',
       cell: (p) => (
         <div>
-          <div>{PARTNER_TYPE_LABELS[p.partner_type] ?? p.partner_type}</div>
+          <div>{partnerKindLabel(p)}</div>
           {p.cuisines.length > 0 && <div className="max-w-[180px] truncate text-xs text-muted-foreground">{p.cuisines.map((c) => c.name).join(', ')}</div>}
         </div>
       ),
@@ -71,6 +71,8 @@ export default function PartnersPage() {
 
       <FilterBar active={hasFilters} onReset={reset}>
         <SearchInput value={f.search ?? ''} onChange={(v) => setFilter('search', v)} placeholder="Nom, telefon yoki manzil..." className="w-[280px]" />
+        <FilterSelect label="Do'kon yo'nalishi" value={f.shop_kind ?? ''} onChange={(v) => setFilter('shop_kind', v)}
+          options={Object.entries(SHOP_KIND_LABELS).map(([value, label]) => ({ value, label }))} />
         <FilterSelect label="Oshxona" value={f.cuisine ?? ''} onChange={(v) => setFilter('cuisine', v)}
           options={(cuisines?.results ?? []).map((c) => ({ value: c.uuid, label: c.name }))} />
         <FilterSelect label="Blok" value={f.is_blocked ?? ''} onChange={(v) => setFilter('is_blocked', v)}

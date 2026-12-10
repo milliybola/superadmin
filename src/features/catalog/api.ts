@@ -7,6 +7,8 @@ export interface Category {
   uuid: string;
   name: string;
   partner_type: 'RESTAURANT' | 'SHOP';
+  /** Do'kon kategoriyasi yo'nalishi: oziq-ovqat yoki MilliyMarket (restoranda doim GROCERY) */
+  shop_kind: 'GROCERY' | 'MARKET';
   category_type: 'main' | 'extra';
   description: string | null;
   is_active: boolean;

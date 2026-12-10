@@ -20,6 +20,8 @@ const num = (label: string, optional = false) =>
 const schema = z.object({
   name: z.string().trim().min(2, 'Nomini kiriting').max(100),
   partner_type: z.enum(['RESTAURANT', 'SHOP']),
+  shop_kind: z.enum(['GROCERY', 'MARKET']),
+  delivery_days: z.string().trim().refine((v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 30), "Kun soni 0 dan 30 gacha (bo'sh — daqiqada)"),
   phone: z.string().trim().min(9, 'Telefonni kiriting'),
   password: z.string(),
   address: z.string().trim().min(3, 'Manzilni kiriting').max(100),
@@ -44,13 +46,13 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 const EMPTY: Values = {
-  name: '', partner_type: 'RESTAURANT', phone: '+998', password: '', address: '', description: '', email: '', contact_phone: '', owner_phone: '',
+  name: '', partner_type: 'RESTAURANT', shop_kind: 'GROCERY', delivery_days: '', phone: '+998', password: '', address: '', description: '', email: '', contact_phone: '', owner_phone: '',
   location_lat: '41.311081', location_long: '69.240562', delivery_fee: '0', min_order_amount: '0', max_order_amount: '',
   free_delivery_threshold: '', delivery_time_minutes: '30', prep_deadline_minutes: '15', max_active_orders: '3', telegram_group_id: '', is_active: true, tariff: '', cuisine_uuids: [],
 };
 
 const fromPartner = (p: PartnerDetail): Values => ({
-  name: p.name, partner_type: p.partner_type, phone: p.phone, password: '', address: p.address, description: p.description ?? '',
+  name: p.name, partner_type: p.partner_type, shop_kind: p.shop_kind ?? 'GROCERY', delivery_days: p.delivery_days?.toString() ?? '', phone: p.phone, password: '', address: p.address, description: p.description ?? '',
   email: p.email ?? '', contact_phone: p.contact_phone ?? '', owner_phone: p.owner?.phone ?? '', location_lat: String(p.location_lat), location_long: String(p.location_long),
   delivery_fee: String(p.delivery_fee), min_order_amount: String(p.min_order_amount), max_order_amount: p.max_order_amount?.toString() ?? '',
   free_delivery_threshold: p.free_delivery_threshold?.toString() ?? '', delivery_time_minutes: String(p.delivery_time_minutes), prep_deadline_minutes: String(p.prep_deadline_minutes ?? 15), max_active_orders: String(p.max_active_orders ?? 3),
@@ -70,6 +72,9 @@ function buildBody(v: Values, isEdit: boolean, logo: File | null, banner: File |
     // Bo'sh = standart tarif: yangi hamkorga server biriktiradi, tahrirda tarif olib tashlanadi va standarti amal qiladi
     tariff: v.tariff || (isEdit ? null : undefined),
     cuisine_uuids: v.partner_type === 'SHOP' ? [] : v.cuisine_uuids,
+    // Yo'nalish va kunlik muddat faqat do'konda; restoranga server ham GROCERY qo'yadi
+    shop_kind: v.partner_type === 'SHOP' ? v.shop_kind : 'GROCERY',
+    delivery_days: v.partner_type === 'SHOP' && v.shop_kind === 'MARKET' && v.delivery_days !== '' ? Number(v.delivery_days) : null,
   };
   if (isEdit) delete body.partner_type;
   if (!logo && !banner) return body;
@@ -98,6 +103,7 @@ export function PartnerFormDialog({ open, onOpenChange, partner, onSaved }: {
     values: partner ? fromPartner(partner) : EMPTY,
   });
   const type = useWatch({ control, name: 'partner_type' });
+  const shopKind = useWatch({ control, name: 'shop_kind' });
   const selected = useWatch({ control, name: 'cuisine_uuids' });
 
   const submit = handleSubmit(async (v) => {
@@ -154,6 +160,27 @@ export function PartnerFormDialog({ open, onOpenChange, partner, onSaved }: {
           </Select>
         )} />
       </Field>
+
+      {type === 'SHOP' && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Do'kon yo'nalishi" required hint="Mijoz ilovasida qaysi bo'limda chiqadi">
+            <Controller control={control} name="shop_kind" render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="GROCERY">Oziq-ovqat do'koni</SelectItem>
+                  <SelectItem value="MARKET">MilliyMarket (telefon, aksessuar, kiyim…)</SelectItem>
+                </SelectContent>
+              </Select>
+            )} />
+          </Field>
+          {shopKind === 'MARKET' && (
+            <Field label="Yetkazish muddati (kun)" error={err('delivery_days')} hint="0 — bugun, 1 — ertaga, 2 — 2 kunda. Bo'sh — daqiqada">
+              <Input inputMode="numeric" {...register('delivery_days')} placeholder="1" />
+            </Field>
+          )}
+        </div>
+      )}
 
       {type === 'RESTAURANT' && (
         <Field label="Oshxona turlari" hint="Bir nechtasini tanlash mumkin">

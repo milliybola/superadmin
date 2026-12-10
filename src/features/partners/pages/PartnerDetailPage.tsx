@@ -15,7 +15,7 @@ import { StatCard } from '@/shared/components/StatCard';
 import { formatMoney, formatNumber, formatPhone } from '@/shared/lib/format';
 import { Banknote, CheckCircle2, ShoppingBag, XCircle } from 'lucide-react';
 import { filialHooks, partnerHooks, staffHooks, type Filial, type Staff } from '../api';
-import { FILIAL_STATUSES, PARTNER_TYPE_LABELS, STAFF_ROLES } from '../constants';
+import { FILIAL_STATUSES, STAFF_ROLES, partnerKindLabel } from '../constants';
 import { PartnerFormDialog } from '../components/PartnerFormDialog';
 import { FilialDialog, OpeningHoursDialog } from '../components/FilialDialogs';
 import { PasswordDialog, StaffDialog } from '../components/StaffDialogs';
@@ -99,7 +99,7 @@ export default function PartnerDetailPage() {
       <PageHeader
         back={{ to: '/partners', label: 'Hamkorlar' }}
         title={<span className="flex items-center gap-3">{p.name}<PartnerStatePills p={p} /></span>}
-        description={`${PARTNER_TYPE_LABELS[p.partner_type] ?? p.partner_type} · ${formatPhone(p.phone)}`}
+        description={`${partnerKindLabel(p)} · ${formatPhone(p.phone)}`}
         actions={
           <>
             <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil className="mr-2 size-4" />Tahrirlash</Button>
