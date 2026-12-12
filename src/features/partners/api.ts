@@ -27,6 +27,9 @@ export interface PartnerListItem {
   shop_kind: ShopKind;
   /** MilliyMarket: necha kunda yetkazadi (0 — bugun, 1 — ertaga). null — daqiqada */
   delivery_days: number | null;
+  /** MilliyMarket qaytarish: 0 — qaytarilmaydi, N — N kun ichida; null — ko'rsatilmaydi */
+  return_days?: number | null;
+  return_note?: string;
   phone: string;
   /** Mijozlar uchun bog'lanish telefoni (login raqamidan mustaqil; bo'sh — mijozga ko'rsatilmaydi) */
   contact_phone?: string;

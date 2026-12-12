@@ -14,6 +14,8 @@ export interface Category {
   parent: string | null;
   parent_name: string | null;
   children_count: number;
+  /** Xususiyatlar shablonidagi maydonlar soni (o'ziniki) */
+  attributes_count: number;
   description: string | null;
   is_active: boolean;
   logo: string | null;
@@ -93,3 +95,24 @@ export const PRODUCT_STATUS: Record<string, { label: string; tone: 'warning' | '
   ACTIVE: { label: 'Tasdiqlangan', tone: 'success' },
   DELETED: { label: "Rad etilgan / o'chirilgan", tone: 'danger' },
 };
+
+/** MilliyMarket kategoriyasi xususiyatlari shabloni (sotuvchi formasida shu maydonlar chiqadi) */
+export type AttributeKind = 'TEXT' | 'NUMBER' | 'BOOL' | 'CHOICE';
+export interface CategoryAttribute {
+  uuid?: string;
+  name: string;
+  group: string;
+  kind: AttributeKind;
+  unit: string;
+  choices: string[];
+  required: boolean;
+  filterable: boolean;
+  /** Ota kategoriyadan meros (faqat o'qish) */
+  inherited?: boolean;
+}
+export interface CategoryAttributes { own: CategoryAttribute[]; inherited: CategoryAttribute[] }
+
+export const getCategoryAttributes = async (uuid: string): Promise<CategoryAttributes> =>
+  (await apiClient.get(`${ENDPOINTS.ADMIN.CATEGORIES}${uuid}/attributes/`)).data;
+export const saveCategoryAttributes = async (uuid: string, attributes: CategoryAttribute[]): Promise<CategoryAttributes> =>
+  (await apiClient.put(`${ENDPOINTS.ADMIN.CATEGORIES}${uuid}/attributes/`, { attributes })).data;

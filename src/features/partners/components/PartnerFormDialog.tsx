@@ -22,6 +22,8 @@ const schema = z.object({
   partner_type: z.enum(['RESTAURANT', 'SHOP']),
   shop_kind: z.enum(['GROCERY', 'MARKET']),
   delivery_days: z.string().trim().refine((v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 30), "Kun soni 0 dan 30 gacha (bo'sh — daqiqada)"),
+  return_days: z.string().trim().refine((v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 0 && Number(v) <= 60), "Kun soni 0 dan 60 gacha"),
+  return_note: z.string().trim().max(300),
   phone: z.string().trim().min(9, 'Telefonni kiriting'),
   password: z.string(),
   address: z.string().trim().min(3, 'Manzilni kiriting').max(100),
@@ -46,13 +48,14 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 const EMPTY: Values = {
-  name: '', partner_type: 'RESTAURANT', shop_kind: 'GROCERY', delivery_days: '', phone: '+998', password: '', address: '', description: '', email: '', contact_phone: '', owner_phone: '',
+  name: '', partner_type: 'RESTAURANT', shop_kind: 'GROCERY', delivery_days: '', return_days: '', return_note: '', phone: '+998', password: '', address: '', description: '', email: '', contact_phone: '', owner_phone: '',
   location_lat: '41.311081', location_long: '69.240562', delivery_fee: '0', min_order_amount: '0', max_order_amount: '',
   free_delivery_threshold: '', delivery_time_minutes: '30', prep_deadline_minutes: '15', max_active_orders: '3', telegram_group_id: '', is_active: true, tariff: '', cuisine_uuids: [],
 };
 
 const fromPartner = (p: PartnerDetail): Values => ({
-  name: p.name, partner_type: p.partner_type, shop_kind: p.shop_kind ?? 'GROCERY', delivery_days: p.delivery_days?.toString() ?? '', phone: p.phone, password: '', address: p.address, description: p.description ?? '',
+  name: p.name, partner_type: p.partner_type, shop_kind: p.shop_kind ?? 'GROCERY', delivery_days: p.delivery_days?.toString() ?? '',
+  return_days: p.return_days?.toString() ?? '', return_note: p.return_note ?? '', phone: p.phone, password: '', address: p.address, description: p.description ?? '',
   email: p.email ?? '', contact_phone: p.contact_phone ?? '', owner_phone: p.owner?.phone ?? '', location_lat: String(p.location_lat), location_long: String(p.location_long),
   delivery_fee: String(p.delivery_fee), min_order_amount: String(p.min_order_amount), max_order_amount: p.max_order_amount?.toString() ?? '',
   free_delivery_threshold: p.free_delivery_threshold?.toString() ?? '', delivery_time_minutes: String(p.delivery_time_minutes), prep_deadline_minutes: String(p.prep_deadline_minutes ?? 15), max_active_orders: String(p.max_active_orders ?? 3),
@@ -75,6 +78,7 @@ function buildBody(v: Values, isEdit: boolean, logo: File | null, banner: File |
     // Yo'nalish va kunlik muddat faqat do'konda; restoranga server ham GROCERY qo'yadi
     shop_kind: v.partner_type === 'SHOP' ? v.shop_kind : 'GROCERY',
     delivery_days: v.partner_type === 'SHOP' && v.shop_kind === 'MARKET' && v.delivery_days !== '' ? Number(v.delivery_days) : null,
+    return_days: v.partner_type === 'SHOP' && v.shop_kind === 'MARKET' && v.return_days !== '' ? Number(v.return_days) : null,
   };
   if (isEdit) delete body.partner_type;
   if (!logo && !banner) return body;
@@ -177,6 +181,16 @@ export function PartnerFormDialog({ open, onOpenChange, partner, onSaved }: {
           {shopKind === 'MARKET' && (
             <Field label="Yetkazish muddati (kun)" error={err('delivery_days')} hint="0 — bugun, 1 — ertaga, 2 — 2 kunda. Bo'sh — daqiqada">
               <Input inputMode="numeric" {...register('delivery_days')} placeholder="1" />
+            </Field>
+          )}
+          {shopKind === 'MARKET' && (
+            <Field label="Qaytarish muddati (kun)" error={err('return_days')} hint="0 — qaytarilmaydi, 10 — 10 kun ichida. Bo'sh — ko'rsatilmaydi">
+              <Input inputMode="numeric" {...register('return_days')} placeholder="10" />
+            </Field>
+          )}
+          {shopKind === 'MARKET' && (
+            <Field label="Qaytarish sharti" error={err('return_note')}>
+              <Input {...register('return_note')} placeholder="Qadoq va yorliqlar saqlangan bo'lsa" maxLength={300} />
             </Field>
           )}
         </div>

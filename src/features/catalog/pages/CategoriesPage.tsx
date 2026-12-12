@@ -20,6 +20,7 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { Pill } from '@/shared/components/Pill';
 import { useListParams } from '@/shared/hooks/useListParams';
 import { categoryHooks, type Category } from '../api';
+import { CategoryAttributesDialog } from '../components/CategoryAttributesDialog';
 
 // «Kim uchun» — hamkor turi va do'kon yo'nalishi bitta tanlovda (API'ga partner_type + shop_kind bo'lib ketadi)
 type Audience = 'RESTAURANT' | 'GROCERY' | 'MARKET';
@@ -127,6 +128,7 @@ export default function CategoriesPage() {
   const [edit, setEdit] = useState<Category | 'new' | null>(null);
   const [del, setDel] = useState<Category | null>(null);
   const [newSub, setNewSub] = useState<Category | null>(null);
+  const [attrs, setAttrs] = useState<Category | null>(null);
   const f = params.filters;
 
   const columns: Column<Category>[] = [
@@ -140,6 +142,7 @@ export default function CategoriesPage() {
           {c.parent_name && <div className="text-xs text-muted-foreground">{c.parent_name} ›</div>}
           <div className="font-medium">{c.name}</div>
           {c.children_count > 0 && <div className="text-xs text-muted-foreground">{c.children_count} ta subkategoriya</div>}
+          {c.shop_kind === 'MARKET' && c.attributes_count > 0 && <div className="text-xs text-muted-foreground">{c.attributes_count} ta xususiyat</div>}
         </div>
       </div>) },
     { key: 'type', header: 'Turi', hideBelow: 'md', cell: (c) => (
@@ -154,6 +157,9 @@ export default function CategoriesPage() {
       <div className="flex justify-end gap-2" onClick={(e) => e.stopPropagation()}>
         {!c.parent && c.category_type === 'main' && (
           <Button variant="ghost" size="sm" onClick={() => setNewSub(c)}>+ Subkategoriya</Button>
+        )}
+        {c.shop_kind === 'MARKET' && (
+          <Button variant="ghost" size="sm" onClick={() => setAttrs(c)}>Xususiyatlar</Button>
         )}
         <Button variant="outline" size="sm" onClick={() => setEdit(c)}>Tahrirlash</Button>
         <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDel(c)}>O'chirish</Button>
@@ -180,6 +186,7 @@ export default function CategoriesPage() {
       {newSub && (
         <CategoryDialog defaults={{ audience: audienceOf(newSub), parent: newSub.uuid }} onClose={() => setNewSub(null)} />
       )}
+      {attrs && <CategoryAttributesDialog category={attrs} onClose={() => setAttrs(null)} />}
       <ConfirmDialog open={!!del} onOpenChange={() => setDel(null)} destructive confirmLabel="O'chirish" title="Kategoriyani o'chirish"
         description={del?.partners_count ? `Kategoriyani ${del.partners_count} ta hamkor ishlatadi — o'chirib bo'lmaydi, nofaol qiling.` : del?.children_count ? `«${del.name}» ichida ${del.children_count} ta subkategoriya bor — avval ularni o'chiring yoki ko'chiring.` : `«${del?.name}» o'chiriladi.`}
         onConfirm={() => remove.mutateAsync(del!.uuid)} />
