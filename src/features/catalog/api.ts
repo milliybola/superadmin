@@ -10,6 +10,10 @@ export interface Category {
   /** Do'kon kategoriyasi yo'nalishi: oziq-ovqat yoki MilliyMarket (restoranda doim GROCERY) */
   shop_kind: 'GROCERY' | 'MARKET';
   category_type: 'main' | 'extra';
+  /** Ota kategoriya uuid'si (subkategoriya bo'lsa); faqat 2 daraja */
+  parent: string | null;
+  parent_name: string | null;
+  children_count: number;
   description: string | null;
   is_active: boolean;
   logo: string | null;

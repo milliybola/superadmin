@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Plus } from 'lucide-react';
@@ -34,28 +34,37 @@ const schema = z.object({
   name: z.string().trim().min(2, 'Nomini kiriting').max(120),
   audience: z.enum(['RESTAURANT', 'GROCERY', 'MARKET']),
   category_type: z.enum(['main', 'extra']),
+  /** '' — asosiy kategoriya, aks holda ota kategoriya uuid'si */
+  parent: z.string(),
   description: z.string().max(1000),
   is_active: z.boolean(),
 });
 type Values = z.infer<typeof schema>;
-const EMPTY: Values = { name: '', audience: 'RESTAURANT', category_type: 'main', description: '', is_active: true };
+const EMPTY: Values = { name: '', audience: 'RESTAURANT', category_type: 'main', parent: '', description: '', is_active: true };
 
 const CATEGORY_TYPES: Record<string, string> = { main: 'Asosiy', extra: "Qo'shimcha (add-on)" };
 
-function CategoryDialog({ category, onClose }: { category?: Category; onClose: () => void }) {
+function CategoryDialog({ category, onClose, defaults }: { category?: Category; onClose: () => void; defaults?: Partial<Values> }) {
   const { create, update } = categoryHooks.useMutations();
   const [logo, setLogo] = useState<File | null>(null);
-  const { register, handleSubmit, control, setError, formState: { errors } } = useForm<Values>({
+  const { register, handleSubmit, control, setError, setValue, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(schema),
-    values: category ? { name: category.name, audience: audienceOf(category), category_type: category.category_type, description: category.description ?? '', is_active: category.is_active } : EMPTY,
+    values: category
+      ? { name: category.name, audience: audienceOf(category), category_type: category.category_type, parent: category.parent ?? '', description: category.description ?? '', is_active: category.is_active }
+      : { ...EMPTY, ...defaults },
   });
+  const audience = useWatch({ control, name: 'audience' });
+  // Ota kategoriya — shu yo'nalishdagi asosiy (o'z otasi yo'q) kategoriyalar
+  const parentsQ = categoryHooks.useList({ ...toApi(audience), top: 'true', page_size: 200, ordering: 'name' });
+  const parents = (parentsQ.data?.results ?? []).filter((c) => c.uuid !== category?.uuid);
+  const hasChildren = (category?.children_count ?? 0) > 0;
 
-  const submit = handleSubmit(async ({ audience, ...rest }) => {
-    const v = { ...rest, ...toApi(audience) };
+  const submit = handleSubmit(async ({ audience, parent, ...rest }) => {
+    const v = { ...rest, ...toApi(audience), parent: parent || null };
     let body: unknown = v;
     if (logo) {
       const fd = new FormData();
-      Object.entries(v).forEach(([k, val]) => fd.append(k, String(val)));
+      Object.entries(v).forEach(([k, val]) => fd.append(k, val == null ? '' : String(val)));
       fd.append('logo', logo);
       body = fd;
     }
@@ -64,7 +73,7 @@ function CategoryDialog({ category, onClose }: { category?: Category; onClose: (
       else await create.mutateAsync(body);
       onClose();
     } catch (e) {
-      applyServerErrors(e, setError, ['name', 'category_type', 'description', 'is_active']);
+      applyServerErrors(e, setError, ['name', 'category_type', 'parent', 'description', 'is_active']);
     }
   });
 
@@ -75,7 +84,7 @@ function CategoryDialog({ category, onClose }: { category?: Category; onClose: (
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Qaysi hamkorlar uchun">
           <Controller control={control} name="audience" render={({ field }) => (
-            <Select value={field.value} onValueChange={field.onChange}>
+            <Select value={field.value} onValueChange={(v) => { field.onChange(v); setValue('parent', ''); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{Object.entries(AUDIENCES).map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
             </Select>
@@ -90,6 +99,18 @@ function CategoryDialog({ category, onClose }: { category?: Category; onClose: (
           )} />
         </Field>
       </div>
+      <Field label="Ota kategoriya" error={errors.parent?.message}
+        hint={hasChildren ? "Bu kategoriyaning o'z subkategoriyalari bor — u asosiy bo'lib qoladi." : "Tanlansa — subkategoriya bo'ladi (masalan, Elektronika › Zaryadlovchilar)."}>
+        <Controller control={control} name="parent" render={({ field }) => (
+          <Select value={field.value || 'none'} onValueChange={(v) => field.onChange(v === 'none' ? '' : v)} disabled={hasChildren}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">Yo'q — asosiy kategoriya</SelectItem>
+              {parents.map((p) => <SelectItem key={p.uuid} value={p.uuid}>{p.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        )} />
+      </Field>
       <Field label="Tavsif" error={errors.description?.message}><Textarea rows={2} {...register('description')} /></Field>
       <Field label="Logo"><ImageInput current={category?.logo} onChange={setLogo} aspect="aspect-square max-w-[140px]" label="Logo yuklash" /></Field>
       <Controller control={control} name="is_active" render={({ field }) => (
@@ -105,6 +126,7 @@ export default function CategoriesPage() {
   const { update, remove } = categoryHooks.useMutations();
   const [edit, setEdit] = useState<Category | 'new' | null>(null);
   const [del, setDel] = useState<Category | null>(null);
+  const [newSub, setNewSub] = useState<Category | null>(null);
   const f = params.filters;
 
   const columns: Column<Category>[] = [
@@ -114,7 +136,11 @@ export default function CategoriesPage() {
           <AvatarImage src={c.logo ?? undefined} alt="" />
           <AvatarFallback className="rounded-lg bg-primary/10 text-xs text-primary">{c.name.slice(0, 2).toUpperCase()}</AvatarFallback>
         </Avatar>
-        <span className="font-medium">{c.name}</span>
+        <div className="min-w-0">
+          {c.parent_name && <div className="text-xs text-muted-foreground">{c.parent_name} ›</div>}
+          <div className="font-medium">{c.name}</div>
+          {c.children_count > 0 && <div className="text-xs text-muted-foreground">{c.children_count} ta subkategoriya</div>}
+        </div>
       </div>) },
     { key: 'type', header: 'Turi', hideBelow: 'md', cell: (c) => (
       <div className="text-sm">{AUDIENCES[audienceOf(c)]} · <span className="text-muted-foreground">{CATEGORY_TYPES[c.category_type] ?? c.category_type}</span></div>) },
@@ -126,6 +152,9 @@ export default function CategoriesPage() {
       </div>) },
     { key: 'actions', header: '', align: 'right', cell: (c) => (
       <div className="flex justify-end gap-2" onClick={(e) => e.stopPropagation()}>
+        {!c.parent && c.category_type === 'main' && (
+          <Button variant="ghost" size="sm" onClick={() => setNewSub(c)}>+ Subkategoriya</Button>
+        )}
         <Button variant="outline" size="sm" onClick={() => setEdit(c)}>Tahrirlash</Button>
         <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDel(c)}>O'chirish</Button>
       </div>) },
@@ -148,8 +177,11 @@ export default function CategoriesPage() {
         page={params.page} pageSize={params.pageSize} total={data?.count ?? 0} onPageChange={setPage} onPageSizeChange={setPageSize}
         emptyTitle="Kategoriyalar yo'q" />
       {edit && <CategoryDialog category={edit === 'new' ? undefined : edit} onClose={() => setEdit(null)} />}
+      {newSub && (
+        <CategoryDialog defaults={{ audience: audienceOf(newSub), parent: newSub.uuid }} onClose={() => setNewSub(null)} />
+      )}
       <ConfirmDialog open={!!del} onOpenChange={() => setDel(null)} destructive confirmLabel="O'chirish" title="Kategoriyani o'chirish"
-        description={del?.partners_count ? `Kategoriyani ${del.partners_count} ta hamkor ishlatadi — o'chirib bo'lmaydi, nofaol qiling.` : `«${del?.name}» o'chiriladi.`}
+        description={del?.partners_count ? `Kategoriyani ${del.partners_count} ta hamkor ishlatadi — o'chirib bo'lmaydi, nofaol qiling.` : del?.children_count ? `«${del.name}» ichida ${del.children_count} ta subkategoriya bor — avval ularni o'chiring yoki ko'chiring.` : `«${del?.name}» o'chiriladi.`}
         onConfirm={() => remove.mutateAsync(del!.uuid)} />
     </>
   );
