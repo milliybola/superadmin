@@ -56,6 +56,7 @@ export const ENDPOINTS = {
     IMAGE_LIBRARY: 'superadmin/image-library/',
     PRODUCTS: 'superadmin/products/',
     BANNERS: 'superadmin/banners/',
+    WEDDING_CARS: 'superadmin/wedding-cars/',
     PROMOTIONS: 'superadmin/promotions/',
     BROADCAST: 'superadmin/broadcast/',
     PAYMENTS: 'superadmin/payments/',

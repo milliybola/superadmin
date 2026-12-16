@@ -31,6 +31,7 @@ const ProductsPage = lazy(() => import('./features/catalog/pages/ProductsPage'))
 const BannersPage = lazy(() => import('./features/marketing/pages/BannersPage'));
 const PromotionsPage = lazy(() => import('./features/marketing/pages/PromotionsPage'));
 const BroadcastPage = lazy(() => import('./features/marketing/pages/BroadcastPage'));
+const WeddingCarsPage = lazy(() => import('./features/wedding/pages/WeddingCarsPage'));
 const PaymentsPage = lazy(() => import('./features/finance/pages/PaymentsPage'));
 const ReportsPage = lazy(() => import('./features/finance/pages/ReportsPage'));
 const MerchantsPage = lazy(() => import('./features/finance/pages/MerchantsPage'));
@@ -72,6 +73,7 @@ const App: React.FC = () => (
             <Route path="banners" element={<BannersPage />} />
             <Route path="promotions" element={<PromotionsPage />} />
             <Route path="broadcast" element={<BroadcastPage />} />
+            <Route path="wedding-cars" element={<WeddingCarsPage />} />
             <Route path="payments" element={<PaymentsPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="merchants" element={<MerchantsPage />} />
