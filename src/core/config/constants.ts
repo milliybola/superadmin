@@ -57,6 +57,7 @@ export const ENDPOINTS = {
     PRODUCTS: 'superadmin/products/',
     BANNERS: 'superadmin/banners/',
     WEDDING_CARS: 'superadmin/wedding-cars/',
+    RIDES: 'superadmin/rides/',
     PROMOTIONS: 'superadmin/promotions/',
     BROADCAST: 'superadmin/broadcast/',
     PAYMENTS: 'superadmin/payments/',

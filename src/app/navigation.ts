@@ -1,7 +1,7 @@
 import {
-  BadgeDollarSign, Bike, BookOpen, Banknote, Bot, CarFront, Map, ChefHat, CreditCard, FileBarChart, Flame, History, Image,
+  BadgeDollarSign, Bike, BookOpen, Banknote, Bot, CarFront, CarTaxiFront, IdCard, Map, ChefHat, CreditCard, FileBarChart, Flame, History, Image,
   Images, LandPlot, LayoutDashboard, MapPin, Megaphone, MessageSquareText,
-  Layers, Package, Percent, PhoneCall, Radio, ShieldCheck, ShoppingBag, Store, TrendingUp, Users, Wallet, type LucideIcon,
+  Layers, Package, Percent, PhoneCall, Radio, Route, ShieldCheck, ShoppingBag, Store, TrendingUp, Users, Wallet, type LucideIcon,
 } from 'lucide-react';
 import { STAGE } from './stageLevels';
 
@@ -39,6 +39,15 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/couriers/map', label: 'Kuryerlar xaritasi', icon: Map, stage: STAGE.BASE },
       { to: '/shifts', label: 'Smenalar', icon: Banknote, stage: STAGE.POS },
       { to: '/dispatch', label: 'Telegram dispetcher', icon: Radio, stage: STAGE.ALL }, // Q49: ichki/tajribaviy, faqat egasi
+    ],
+  },
+  {
+    label: 'Taksi va pochta',
+    items: [
+      { to: '/rides', label: 'Taksi paneli', icon: CarTaxiFront, stage: STAGE.BASE },
+      { to: '/rides/drivers', label: 'Haydovchilar', icon: IdCard, stage: STAGE.BASE },
+      { to: '/rides/orders', label: 'Safarlar va pochta', icon: Package, stage: STAGE.BASE },
+      { to: '/rides/routes', label: "Yo'nalishlar", icon: Route, stage: STAGE.BASE },
     ],
   },
   {
