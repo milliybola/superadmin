@@ -52,6 +52,7 @@ function OrderDialog({ uuid, onClose }: { uuid: string; onClose: () => void }) {
               <Row label="Qayerga">{o.to_city_name ? `${o.to_city_name}, ` : ''}{o.to_address}</Row>
               {o.distance_km && <Row label="Masofa">{Number(o.distance_km).toFixed(1)} km{o.duration_min ? ` · ~${o.duration_min} daq` : ''}</Row>}
               <Row label="Narx"><b>{formatMoney(o.price)}</b> · naqd</Row>
+              {o.kind === 'CITY_TAXI' && <Row label="Tarif">{o.tariff_name}{o.women_only ? ' · ayol haydovchi' : ''}</Row>}
               {o.kind === 'INTERCITY_REQUEST' && <Row label="Yo'lovchi">{o.seats} kishi{o.window_from ? ` · ${formatDateTime(o.window_from)} – ${formatDateTime(o.window_until)}` : ''}</Row>}
               {o.parcel_size_label && <Row label="Posilka">{o.parcel_size_label}{o.parcel_description ? ` · ${o.parcel_description}` : ''}</Row>}
               {o.receiver_phone && <Row label="Qabul qiluvchi">{o.receiver_name} · {formatPhone(o.receiver_phone)}</Row>}
@@ -153,7 +154,7 @@ function OrdersTable({ tab }: { tab: Exclude<Tab, 'trips'> }) {
 
   const columns: Column<RideOrder>[] = [
     { key: 'id', header: '#', cell: (o) => <span className="font-medium">#{o.id}</span> },
-    { key: 'route', header: "Yo'nalish", cell: (o) => <div className="max-w-xs"><div className="truncate">{route(o)}</div><div className="text-xs text-muted-foreground">{o.kind_label}{o.parcel_size_label ? ` · ${o.parcel_size_label}` : ''}</div></div> },
+    { key: 'route', header: "Yo'nalish", cell: (o) => <div className="max-w-xs"><div className="truncate">{route(o)}</div><div className="text-xs text-muted-foreground">{o.kind_label}{o.kind === 'CITY_TAXI' ? ` · ${o.tariff_name}${o.women_only ? ' · 👩' : ''}` : ''}{o.parcel_size_label ? ` · ${o.parcel_size_label}` : ''}</div></div> },
     { key: 'customer', header: 'Mijoz', hideBelow: 'md', cell: (o) => formatPhone(o.customer_phone) },
     { key: 'driver', header: 'Haydovchi', hideBelow: 'lg', cell: (o) => o.driver ? <div><div>{o.driver.full_name}</div><div className="text-xs text-muted-foreground">{o.driver.plate}</div></div> : '—' },
     { key: 'price', header: 'Narx', align: 'right', cell: (o) => formatMoney(o.price) },

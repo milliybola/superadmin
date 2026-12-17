@@ -31,6 +31,7 @@ export interface RideSettings {
   offer_radius_km: string;
   sos_phone: string;
   driver_cancel_limit_30d: number;
+  women_surcharge: number;
   updated_at: string;
 }
 
@@ -87,6 +88,20 @@ export interface RideRoute {
   is_active: boolean;
 }
 
+export interface RideTariff {
+  id: number; code: string; name: string; description: string; seats: number;
+  base_fare: number; base_km: string; per_km: number; min_fare: number;
+  is_active: boolean; sort_order: number; drivers_count: number;
+}
+export const rideTariffsApi = createResource<RideTariff>(`${R}tariffs/`);
+export const rideTariffHooks = createResourceHooks('ride-tariffs', rideTariffsApi);
+
+export function previewTariffFare(t: Pick<RideTariff, 'base_fare' | 'base_km' | 'per_km' | 'min_fare'>, km: number, roundTo: number): number {
+  const step = Math.max(1, roundTo);
+  const raw = t.base_fare + Math.max(0, km - Number(t.base_km)) * t.per_km;
+  return Math.max(Math.ceil(raw / step) * step, Math.ceil(t.min_fare / step) * step);
+}
+
 export const rideCitiesApi = createResource<RideCity>(`${R}cities/`);
 export const rideCityHooks = createResourceHooks('ride-cities', rideCitiesApi);
 export const rideRoutesApi = createResource<RideRoute>(`${R}routes/`);
@@ -130,6 +145,9 @@ export interface TaxiDriver {
   does_city_taxi: boolean;
   does_intercity: boolean;
   does_parcel: boolean;
+  takes_economy: boolean;
+  tariffs: number[];
+  is_female: boolean;
   review_note: string;
   reviewed_at: string | null;
   reviewed_by_name: string;
@@ -182,6 +200,8 @@ export interface DriverShort { uuid: string; full_name: string; phone: string; c
 export interface RideEvent { actor: string; actor_name: string; from_status: string; to_status: string; note: string; created_at: string }
 
 export interface RideOrder {
+  tariff_name: string;
+  women_only: boolean;
   uuid: string;
   id: number;
   kind: OrderKind;

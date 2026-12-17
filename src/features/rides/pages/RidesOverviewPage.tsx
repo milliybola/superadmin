@@ -10,7 +10,10 @@ import { PageHeader } from '@/shared/components/PageHeader';
 import { StatCard } from '@/shared/components/StatCard';
 import { ErrorState } from '@/shared/components/State';
 import { formatMoney, formatNumber } from '@/shared/lib/format';
-import { previewCityFare, useRideSettings, useRideStats, useSaveRideSettings, type RideSettings } from '../api';
+import {
+  previewCityFare, previewTariffFare, rideTariffHooks, useRideSettings, useRideStats, useSaveRideSettings, type RideSettings,
+  type RideTariff,
+} from '../api';
 
 type NumKey = { [K in keyof RideSettings]: RideSettings[K] extends number | string ? K : never }[keyof RideSettings];
 
@@ -21,6 +24,7 @@ const TARIFF_FIELDS: { key: NumKey; label: string; hint?: string }[] = [
   { key: 'city_min_fare', label: "Eng kam narx (so'm)" },
   { key: 'round_to', label: "Yaxlitlash (so'm)", hint: 'Narx shu songa yuqoriga yaxlitlanadi' },
   { key: 'city_max_km', label: 'Shahar safari eng uzoq (km)', hint: 'Uzoqroq — «Shaharlararo»' },
+  { key: 'women_surcharge', label: "«Ayol haydovchi» qo'shimchasi (so'm)", hint: 'Mijoz shu tanlovni yoqsa narxga qo\'shiladi' },
 ];
 
 const PARCEL_FIELDS: { key: NumKey; label: string }[] = [
@@ -76,8 +80,8 @@ function SettingsForm({ settings }: { settings: RideSettings }) {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Shahar taksisi tarifi</CardTitle>
-          <CardDescription>Boshlang'ich narx + har km. Mijoz narxni oldindan ko'radi, yo'lda o'zgarmaydi.</CardDescription>
+          <CardTitle>«Oddiy» tarif</CardTitle>
+          <CardDescription>Boshlang'ich narx + har km. Mijoz narxni oldindan ko'radi, yo'lda o'zgarmaydi. Komfort, Oilaviy — pastdagi «Qo'shimcha tariflar».</CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{TARIFF_FIELDS.map(input)}</div>
@@ -127,6 +131,77 @@ function SettingsForm({ settings }: { settings: RideSettings }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+const TARIFF_COLS: { key: 'base_fare' | 'base_km' | 'per_km' | 'min_fare' | 'seats'; label: string }[] = [
+  { key: 'base_fare', label: "Boshlang'ich" },
+  { key: 'base_km', label: 'Shu km gacha' },
+  { key: 'per_km', label: 'Har km' },
+  { key: 'min_fare', label: 'Eng kami' },
+  { key: 'seats', label: "O'rinlar" },
+];
+
+function TariffRow({ t, roundTo }: { t: RideTariff; roundTo: number }) {
+  const { update } = rideTariffHooks.useMutations();
+  const [d, setD] = useState(() => ({
+    name: t.name, description: t.description, is_active: t.is_active,
+    ...Object.fromEntries(TARIFF_COLS.map((c) => [c.key, String(t[c.key])])),
+  }) as Record<string, string | boolean>);
+  const dirty = d.name !== t.name || d.description !== t.description || d.is_active !== t.is_active
+    || TARIFF_COLS.some((c) => d[c.key] !== String(t[c.key]));
+  const num = (k: string) => Number(d[k]) || 0;
+  const preview = previewTariffFare({ base_fare: num('base_fare'), base_km: String(num('base_km')), per_km: num('per_km'), min_fare: num('min_fare') }, 3, roundTo);
+  const save = () => update.mutate({ id: t.id, body: {
+    name: d.name, description: d.description, is_active: d.is_active,
+    ...Object.fromEntries(TARIFF_COLS.map((c) => [c.key, d[c.key]])),
+  } });
+  return (
+    <div className="grid gap-3 rounded-lg border p-3">
+      <div className="grid gap-3 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
+        <Field label={`Nomi · ${t.code}`}><Input value={String(d.name)} onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))} /></Field>
+        <Field label="Izoh (mijozga)"><Input value={String(d.description)} onChange={(e) => setD((x) => ({ ...x, description: e.target.value }))} /></Field>
+        <SwitchField label="Faol" checked={Boolean(d.is_active)} onChange={(v) => setD((x) => ({ ...x, is_active: v }))} />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-5">
+        {TARIFF_COLS.map((c) => (
+          <Field key={c.key} label={c.label}>
+            <Input value={String(d[c.key])} inputMode="decimal" onChange={(e) => setD((x) => ({ ...x, [c.key]: e.target.value }))} />
+          </Field>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+        <span>3 km — <b className="text-foreground">{formatMoney(preview)}</b> · tasdiqlangan haydovchilar: {formatNumber(t.drivers_count)}</span>
+        <Button size="sm" onClick={save} disabled={!dirty || update.isPending}>{update.isPending ? 'Saqlanmoqda…' : 'Saqlash'}</Button>
+      </div>
+    </div>
+  );
+}
+
+function TariffsCard({ roundTo }: { roundTo: number }) {
+  const list = rideTariffHooks.useList({});
+  const { create } = rideTariffHooks.useMutations();
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const add = async () => {
+    await create.mutateAsync({ code, name, base_fare: 10000, base_km: 2, per_km: 2000, min_fare: 10000, seats: 4, is_active: false });
+    setCode(''); setName('');
+  };
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Qo'shimcha tariflar</CardTitle>
+        <CardDescription>Mijoz «Oddiy»dan tashqari shularni ham tanlaydi. Buyurtma faqat shu tarif belgilangan haydovchilarga boradi (Haydovchilar → Mashina va xizmatlar).</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {list.isLoading ? <Skeleton className="h-40" /> : (list.data?.results ?? []).map((t) => <TariffRow key={JSON.stringify(t)} t={t} roundTo={roundTo} />)}
+        <div className="flex flex-wrap items-end gap-2 rounded-lg border border-dashed p-3">
+          <Field label="Kod (lotin, masalan biznes)"><Input value={code} onChange={(e) => setCode(e.target.value)} /></Field>
+          <Field label="Nomi"><Input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <Button variant="outline" onClick={add} disabled={!code.trim() || !name.trim() || create.isPending}>Yangi tarif (nofaol)</Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -184,6 +259,7 @@ export default function RidesOverviewPage() {
         <div className="space-y-6">
           <Sections settings={settings.data} />
           <SettingsForm key={settings.data.updated_at} settings={settings.data} />
+          <TariffsCard roundTo={settings.data.round_to} />
         </div>
       )}
     </div>

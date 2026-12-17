@@ -16,7 +16,7 @@ import { Pill } from '@/shared/components/Pill';
 import { useListParams } from '@/shared/hooks/useListParams';
 import { formatDateTime, formatPhone, timeAgo } from '@/shared/lib/format';
 import {
-  DOC_TYPES, DRIVER_STATUSES, driverDocsApi, rideDriverHooks, type DocType, type DriverDocument, type TaxiDriver,
+  DOC_TYPES, DRIVER_STATUSES, driverDocsApi, rideDriverHooks, rideTariffHooks, type DocType, type DriverDocument, type TaxiDriver,
 } from '../api';
 
 const statusOf = (s: string) => DRIVER_STATUSES.find((x) => x.value === s);
@@ -34,7 +34,7 @@ function services(d: TaxiDriver) {
 
 // ── Qo'shish / tahrirlash ─────────────────────────────────────────────────────
 
-interface CarForm { courier_phone: string; car_model: string; car_color: string; car_year: string; plate: string; seats: string; has_ac: boolean; does_city_taxi: boolean; does_intercity: boolean; does_parcel: boolean }
+interface CarForm { courier_phone: string; car_model: string; car_color: string; car_year: string; plate: string; seats: string; has_ac: boolean; does_city_taxi: boolean; does_intercity: boolean; does_parcel: boolean; takes_economy: boolean; tariffs: number[]; is_female: boolean }
 
 function DriverForm({ driver, onClose }: { driver?: TaxiDriver; onClose: () => void }) {
   const { create, update } = rideDriverHooks.useMutations();
@@ -42,7 +42,9 @@ function DriverForm({ driver, onClose }: { driver?: TaxiDriver; onClose: () => v
     courier_phone: '', car_model: driver?.car_model ?? '', car_color: driver?.car_color ?? '', car_year: driver?.car_year ? String(driver.car_year) : '',
     plate: driver?.plate ?? '', seats: String(driver?.seats ?? 4), has_ac: driver?.has_ac ?? false,
     does_city_taxi: driver?.does_city_taxi ?? true, does_intercity: driver?.does_intercity ?? false, does_parcel: driver?.does_parcel ?? true,
+    takes_economy: driver?.takes_economy ?? true, tariffs: driver?.tariffs ?? [], is_female: driver?.is_female ?? false,
   }));
+  const tariffList = rideTariffHooks.useList({}).data?.results ?? [];
   const [errors, setErrors] = useState<Record<string, string>>({});
   const set = <K extends keyof CarForm>(k: K, v: CarForm[K]) => setF((x) => ({ ...x, [k]: v }));
   const busy = create.isPending || update.isPending;
@@ -84,6 +86,18 @@ function DriverForm({ driver, onClose }: { driver?: TaxiDriver; onClose: () => v
         <SwitchField label="Shaharlararo" checked={f.does_intercity} onChange={(v) => set('does_intercity', v)} />
         <SwitchField label="Pochta" checked={f.does_parcel} onChange={(v) => set('does_parcel', v)} />
       </div>
+      {f.does_city_taxi && (
+        <div className="grid gap-2 rounded-lg border p-3">
+          <div className="text-sm font-medium">Shahar taksisi tariflari</div>
+          <SwitchField label="Oddiy" description="Oddiy tarif buyurtmalarini oladi" checked={f.takes_economy} onChange={(v) => set('takes_economy', v)} />
+          {tariffList.map((t) => (
+            <SwitchField key={t.id} label={t.name} description={t.description || undefined} checked={f.tariffs.includes(t.id)}
+              onChange={(v) => set('tariffs', v ? [...f.tariffs, t.id] : f.tariffs.filter((x) => x !== t.id))} />
+          ))}
+          <SwitchField label="Ayol haydovchi" description="«Ayol haydovchi» tanlovli buyurtmalar faqat shularga boradi" checked={f.is_female} onChange={(v) => set('is_female', v)} />
+          {errors.tariffs && <p className="text-sm text-destructive">{errors.tariffs}</p>}
+        </div>
+      )}
     </FormDialog>
   );
 }
